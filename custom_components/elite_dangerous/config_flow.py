@@ -79,6 +79,20 @@ class EliteDangerousConfigFlow(AbstractOAuth2FlowHandler, domain=DOMAIN):
 
         return await self._async_start_auth(client_id)
 
+    async def async_step_reauth(self, entry_data: dict[str, Any]) -> ConfigFlowResult:
+        """Start reauthentication for an existing config entry."""
+        return await self.async_step_reauth_confirm()
+
+    async def async_step_reauth_confirm(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Confirm that Frontier authorization should be renewed."""
+        if user_input is None:
+            return self.async_show_form(step_id="reauth_confirm")
+
+        entry = self._get_reauth_entry()
+        return await self._async_start_auth(entry.data["client_id"])
+
     async def _async_start_auth(self, client_id: str) -> ConfigFlowResult:
         """Start Frontier authorization with the selected Client ID."""
         self.client_id = client_id
@@ -118,6 +132,16 @@ class EliteDangerousConfigFlow(AbstractOAuth2FlowHandler, domain=DOMAIN):
             return self.async_abort(reason="invalid_profile")
 
         await self.async_set_unique_id(str(commander_id or commander_name).casefold())
+        if self.source == "reauth":
+            self._abort_if_unique_id_mismatch()
+            return self.async_update_reload_and_abort(
+                self._get_reauth_entry(),
+                data_updates={
+                    **data,
+                    "client_id": self.client_id,
+                },
+            )
+
         self._abort_if_unique_id_configured()
 
         return self.async_create_entry(

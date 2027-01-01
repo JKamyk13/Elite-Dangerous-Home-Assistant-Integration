@@ -14,6 +14,10 @@
         "data": {
           "client_id": "Your Frontier application Client ID"
         }
+      },
+      "reauth_confirm": {
+        "title": "Reauthenticate with Frontier",
+        "description": "Frontier authorization has expired. Confirm to sign in again and reconnect this commander."
       }
     },
     "error": {
